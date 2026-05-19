@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/ashen-knight/"
+title = "Ashen Knight"
+version = "1.0.0"
+id = "artifacts/ashen-knight"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/ashen-knight/" ]
+localPort = 25986
+
+[services.development]
+run = "pnpm --filter @workspace/ashen-knight run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/ashen-knight", "run", "build" ]
+publicDir = "artifacts/ashen-knight/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25986"
+BASE_PATH = "/ashen-knight/"

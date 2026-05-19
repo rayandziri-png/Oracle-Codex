@@ -1,0 +1,48 @@
+Build a 2D dark fantasy action game called "Ashen Knight" — a Zelda-style top-down or side-scrolling game where you play as an armored knight battling creatures of darkness.
+Core Gameplay:
+
+Player character is a knight with a sword
+Move with WASD or arrow keys
+Left mouse click performs a sword swing attack (with a visible arc/slash animation)
+Enemies include: dragons, ogres, goblins, bats, and skeleton warriors
+Enemies patrol and aggro toward the player when in range
+Each enemy type has unique behavior — bats swarm erratically, ogres charge slowly, goblins dart around, dragons breathe fire in a cone, skeletons march in formation
+Player and enemies both have health bars
+Player dies if health reaches 0 (game over screen with restart)
+Killing enemies drops souls/orbs for a score counter
+Multiple rooms or a scrolling map with enemy spawns
+
+Combat system:
+
+Sword swing has a hitbox arc in front of the player
+Show a visible white/gold slash arc sprite or CSS animation on click
+Enemy contact with player deals damage with a brief invincibility window (flashing effect)
+Knockback on both player and enemies when hit
+Different enemies have different HP values and damage amounts
+
+Progression:
+
+Wave-based or room-based: clear all enemies to unlock the next area
+A simple HUD: health bar (styled as a dark red bar with a gothic border), score/souls count, current wave or room number
+
+Art style — pixel art, dark fantasy:
+
+Use a dark color palette: near-blacks, deep purples, blood reds, sickly greens, bone whites
+Sprites should be pixel art style (drawn with canvas pixel drawing or imported as base64 encoded sprite sheets)
+Background tiles should feel like dungeon stone floors with cracks, or a cursed forest
+Use a flickering torch-light effect (subtle radial gradient around the player that pulses slightly)
+Screen should have a slight vignette darkening the edges
+
+Tech stack:
+
+Pure HTML5 Canvas + vanilla JavaScript, single index.html file
+Use requestAnimationFrame game loop
+No external libraries or frameworks
+Draw all sprites programmatically using canvas 2D drawing (rectangles, arcs, paths) if no sprite assets are used -- stylized pixel-block art is fine and preferred over placeholder boxes
+Google Font: "MedievalSharp" or "Cinzel" for the HUD and game title screen
+
+Title screen:
+
+A simple dark title screen with the game name in gothic font, a glowing "Press Enter to Begin" prompt, and a subtle animated background (drifting embers or slow fog scroll)
+
+Feel to aim for: The weight of Dark Souls, the exploration of Zelda, the scrappiness of an old Game Boy dungeon crawler. Grim, atmospheric, satisfying sword swings. Every enemy should feel like a small threat worth respecting.
