@@ -2,6 +2,7 @@ import { useState, useCallback, useRef } from "react";
 import { Show, useClerk, useUser } from "@clerk/react";
 import { useLocation } from "wouter";
 import { QUOTES } from "./quotes";
+import Game from "./Game";
 
 const LIKED_KEY = "oracles_codex_liked";
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -277,7 +278,27 @@ export default function Oracle() {
         <p className="codex-footer">
           The Oracle's Codex &nbsp;·&nbsp; Speak not of what you find here
         </p>
+
+        <a href="#dungeon" className="dungeon-scroll-hint">
+          <span>The Dungeon Awaits</span>
+          <span className="dungeon-arrow">↓</span>
+        </a>
       </div>
+
+      <section id="dungeon" className="dungeon-section">
+        <div className="dungeon-header">
+          <div className="dungeon-rule" />
+          <span className="dungeon-title">⚔ Ashen Knight ⚔</span>
+          <div className="dungeon-rule" />
+        </div>
+        <p className="dungeon-subtitle">
+          Five waves. Five foes. One knight against the eternal dark.
+        </p>
+        <Game />
+        <p className="dungeon-hint">
+          WASD / Arrows &nbsp;·&nbsp; Click to strike &nbsp;·&nbsp; Five waves of darkness await
+        </p>
+      </section>
     </div>
   );
 }

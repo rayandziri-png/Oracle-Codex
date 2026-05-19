@@ -17,9 +17,13 @@
   padding: 0;
 }
 
-html, body, #root {
-  height: 100%;
+html {
   width: 100%;
+}
+
+body, #root {
+  width: 100%;
+  min-height: 100vh;
 }
 
 body {
@@ -129,20 +133,20 @@ body::after {
 .codex-wrapper {
   position: relative;
   z-index: 1;
-  min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 3rem 1.5rem;
 }
 
 .codex-inner {
+  min-height: 100vh;
   width: 100%;
   max-width: 680px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  padding: 3rem 1.5rem;
   gap: 0;
 }
 
@@ -496,5 +500,126 @@ body::after {
   letter-spacing: 0.2em;
   color: var(--cream-dim);
   opacity: 0.25;
+  text-align: center;
+}
+
+/* ── Dungeon scroll hint ── */
+.dungeon-scroll-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 2.5rem;
+  color: var(--gold-dim);
+  text-decoration: none;
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  opacity: 0.5;
+  transition: opacity 0.3s ease;
+  cursor: pointer;
+}
+.dungeon-scroll-hint:hover { opacity: 0.9; }
+.dungeon-arrow {
+  font-size: 1.1rem;
+  animation: dungeonBob 1.6s ease-in-out infinite;
+}
+@keyframes dungeonBob {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(5px); }
+}
+
+/* ── Dungeon section ── */
+.dungeon-section {
+  width: 100%;
+  padding: 5rem 1rem 4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4rem;
+  background: radial-gradient(ellipse at center top, #12091a 0%, #0a0810 60%);
+  border-top: 1px solid rgba(201, 168, 76, 0.08);
+}
+
+.dungeon-header {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  width: 100%;
+  max-width: 900px;
+}
+.dungeon-rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(201,168,76,0.35), transparent);
+}
+.dungeon-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.25em;
+  color: var(--gold);
+  white-space: nowrap;
+  text-shadow: 0 0 24px rgba(201,168,76,0.5);
+}
+.dungeon-subtitle {
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 0.95rem;
+  color: var(--cream-dim);
+  opacity: 0.55;
+  letter-spacing: 0.04em;
+  font-style: italic;
+}
+
+/* ── Game canvas wrapper ── */
+.game-shell {
+  position: relative;
+  width: 860px;
+  max-width: 100%;
+  border: 1px solid rgba(201, 168, 76, 0.18);
+  box-shadow:
+    0 0 40px rgba(0, 0, 0, 0.8),
+    0 0 80px rgba(80, 20, 100, 0.15),
+    inset 0 0 30px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  overflow: hidden;
+}
+.game-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #0a0810;
+  outline: none;
+}
+.game-focus-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 3, 12, 0.55);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+  z-index: 2;
+}
+.game-focus-overlay span {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+  opacity: 0.8;
+  text-shadow: 0 0 16px rgba(201,168,76,0.6);
+  animation: focusPulse 2s ease-in-out infinite;
+}
+@keyframes focusPulse {
+  0%, 100% { opacity: 0.5; }
+  50%       { opacity: 1;   }
+}
+
+.dungeon-hint {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 0.5rem;
+  letter-spacing: 0.18em;
+  color: var(--cream-dim);
+  opacity: 0.28;
   text-align: center;
 }
