@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "The Oracle's Codex"
+version = "1.0.0"
+id = "artifacts/oracles-codex"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23875
+
+[services.development]
+run = "pnpm --filter @workspace/oracles-codex run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/oracles-codex", "run", "build" ]
+publicDir = "artifacts/oracles-codex/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23875"
+BASE_PATH = "/"
