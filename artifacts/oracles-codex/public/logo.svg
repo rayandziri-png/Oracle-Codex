@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <circle cx="60" cy="60" r="56" stroke="#c9a84c" stroke-width="1.5" opacity="0.6"/>
+  <circle cx="60" cy="60" r="48" stroke="#c9a84c" stroke-width="0.5" opacity="0.3"/>
+  <!-- Book shape -->
+  <rect x="34" y="36" width="24" height="48" rx="2" fill="#5c1a2e" stroke="#c9a84c" stroke-width="1"/>
+  <rect x="62" y="36" width="24" height="48" rx="2" fill="#3a0f1c" stroke="#c9a84c" stroke-width="1"/>
+  <line x1="58" y1="36" x2="58" y2="84" stroke="#c9a84c" stroke-width="1.5"/>
+  <!-- Spine glow -->
+  <line x1="58" y1="40" x2="58" y2="80" stroke="#c9a84c" stroke-width="0.5" opacity="0.5"/>
+  <!-- Lines on pages -->
+  <line x1="39" y1="48" x2="53" y2="48" stroke="#c9a84c" stroke-width="0.6" opacity="0.5"/>
+  <line x1="39" y1="55" x2="53" y2="55" stroke="#c9a84c" stroke-width="0.6" opacity="0.5"/>
+  <line x1="39" y1="62" x2="53" y2="62" stroke="#c9a84c" stroke-width="0.6" opacity="0.5"/>
+  <line x1="39" y1="69" x2="53" y2="69" stroke="#c9a84c" stroke-width="0.6" opacity="0.5"/>
+  <line x1="67" y1="48" x2="81" y2="48" stroke="#c9a84c" stroke-width="0.6" opacity="0.5"/>
+  <line x1="67" y1="55" x2="81" y2="55" stroke="#c9a84c" stroke-width="0.6" opacity="0.5"/>
+  <line x1="67" y1="62" x2="81" y2="62" stroke="#c9a84c" stroke-width="0.6" opacity="0.5"/>
+  <line x1="67" y1="69" x2="81" y2="69" stroke="#c9a84c" stroke-width="0.6" opacity="0.5"/>
+  <!-- Eye symbol -->
+  <ellipse cx="60" cy="25" rx="8" ry="5" stroke="#c9a84c" stroke-width="1" opacity="0.8"/>
+  <circle cx="60" cy="25" r="2.5" fill="#c9a84c" opacity="0.9"/>
+  <!-- Star points -->
+  <polygon points="60,6 61.5,11 66.5,11 62.5,14 64,19 60,16 56,19 57.5,14 53.5,11 58.5,11" fill="#c9a84c" opacity="0.5"/>
+</svg>

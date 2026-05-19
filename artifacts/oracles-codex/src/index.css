@@ -1,3 +1,4 @@
+@layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
 
 :root {
@@ -55,6 +56,73 @@ body::after {
   opacity: 0.045;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
   background-size: 200px 200px;
+}
+
+/* ── Auth header ── */
+.auth-header {
+  position: fixed;
+  top: 1.25rem;
+  right: 1.5rem;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+}
+
+.auth-link {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 0.52rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+  background: none;
+  border: none;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.2s ease, color 0.2s ease;
+  padding: 0;
+}
+
+.auth-link:hover {
+  opacity: 1;
+  color: var(--gold);
+}
+
+.auth-link--out {
+  color: var(--cream-dim);
+  font-size: 0.48rem;
+  opacity: 0.35;
+}
+
+.auth-link--out:hover {
+  color: var(--cream);
+  opacity: 0.7;
+}
+
+.auth-user {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.auth-name {
+  font-family: 'IM Fell English', Georgia, serif;
+  font-style: italic;
+  font-size: 0.75rem;
+  color: var(--gold-dim);
+  opacity: 0.7;
+  letter-spacing: 0.04em;
+}
+
+/* ── Auth page (sign-in / sign-up wrapper) ── */
+.auth-page {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
 }
 
 /* ── Layout ── */

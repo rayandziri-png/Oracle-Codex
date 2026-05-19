@@ -1,257 +1,179 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { QUOTES } from "./quotes";
+import { useEffect, useRef } from "react";
+import {
+  ClerkProvider,
+  SignIn,
+  SignUp,
+  Show,
+  useClerk,
+  useUser,
+} from "@clerk/react";
+import { publishableKeyFromHost } from "@clerk/react/internal";
+import { dark } from "@clerk/themes";
+import { Switch, Route, useLocation, Router as WouterRouter, Redirect } from "wouter";
+import { useQueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "./lib/queryClient";
+import Oracle from "./Oracle";
 import "./index.css";
 
-const LIKED_KEY = "oracles_codex_liked";
+const clerkPubKey = publishableKeyFromHost(
+  window.location.hostname,
+  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
+);
 
-function getDailyIndex(): number {
-  const now = new Date();
-  const dayOfYear = Math.floor(
-    (now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000
+const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+function stripBase(path: string): string {
+  return basePath && path.startsWith(basePath)
+    ? path.slice(basePath.length) || "/"
+    : path;
+}
+
+if (!clerkPubKey) {
+  throw new Error("Missing VITE_CLERK_PUBLISHABLE_KEY");
+}
+
+const clerkAppearance = {
+  baseTheme: dark,
+  cssLayerName: "clerk",
+  options: {
+    logoPlacement: "inside" as const,
+    logoLinkUrl: basePath || "/",
+    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+  },
+  variables: {
+    colorPrimary: "#c9a84c",
+    colorForeground: "#e8e0d0",
+    colorMutedForeground: "#b8ae9c",
+    colorDanger: "#c0596e",
+    colorBackground: "#13101a",
+    colorInput: "#1a1520",
+    colorInputForeground: "#e8e0d0",
+    colorNeutral: "#3a2e50",
+    fontFamily: "'IM Fell English', Georgia, serif",
+    borderRadius: "2px",
+  },
+  elements: {
+    rootBox: "w-full flex justify-center",
+    cardBox: "w-[440px] max-w-full overflow-hidden",
+    card: "!shadow-none !border-0 !rounded-none",
+    footer: "!shadow-none !border-0 !rounded-none",
+    headerTitle: { fontFamily: "'Cinzel Decorative', serif", color: "#c9a84c", letterSpacing: "0.05em" },
+    headerSubtitle: { color: "#b8ae9c", fontStyle: "italic" },
+    socialButtonsBlockButtonText: { color: "#e8e0d0" },
+    socialButtonsBlockButton: { borderColor: "#3a2e50", backgroundColor: "#1a1520" },
+    formFieldLabel: { color: "#b8ae9c" },
+    formFieldInput: { backgroundColor: "#1a1520", borderColor: "#3a2e50", color: "#e8e0d0" },
+    formButtonPrimary: { backgroundColor: "#c9a84c", color: "#0d0b0f", fontFamily: "'Cinzel Decorative', serif", fontSize: "0.7rem", letterSpacing: "0.2em" },
+    footerActionLink: { color: "#c9a84c" },
+    footerActionText: { color: "#b8ae9c" },
+    footerAction: { borderTopColor: "#3a2e50" },
+    dividerText: { color: "#b8ae9c" },
+    dividerLine: { backgroundColor: "#3a2e50" },
+    identityPreviewEditButton: { color: "#c9a84c" },
+    formFieldSuccessText: { color: "#c9a84c" },
+    alertText: { color: "#e8e0d0" },
+    alert: { borderColor: "#3a2e50", backgroundColor: "#1a1520" },
+    logoBox: { justifyContent: "center" },
+    logoImage: { height: "48px" },
+    otpCodeFieldInput: { borderColor: "#3a2e50", backgroundColor: "#1a1520", color: "#e8e0d0" },
+    formFieldRow: {},
+    main: {},
+  },
+};
+
+function SignInPage() {
+  return (
+    <div className="auth-page">
+      <SignIn
+        routing="path"
+        path={`${basePath}/sign-in`}
+        signUpUrl={`${basePath}/sign-up`}
+        appearance={clerkAppearance}
+      />
+    </div>
   );
-  return dayOfYear % QUOTES.length;
 }
 
-function buildQueue(exclude: number): number[] {
-  const indices = Array.from({ length: QUOTES.length }, (_, i) => i).filter(
-    (i) => i !== exclude
+function SignUpPage() {
+  return (
+    <div className="auth-page">
+      <SignUp
+        routing="path"
+        path={`${basePath}/sign-up`}
+        signInUrl={`${basePath}/sign-in`}
+        appearance={clerkAppearance}
+      />
+    </div>
   );
-  for (let i = indices.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [indices[i], indices[j]] = [indices[j], indices[i]];
-  }
-  return indices;
 }
 
-function loadLiked(): Set<number> {
-  try {
-    const raw = localStorage.getItem(LIKED_KEY);
-    if (!raw) return new Set();
-    return new Set(JSON.parse(raw) as number[]);
-  } catch {
-    return new Set();
-  }
-}
+function ClerkQueryClientCacheInvalidator() {
+  const { addListener } = useClerk();
+  const qc = useQueryClient();
+  const prevUserIdRef = useRef<string | null | undefined>(undefined);
 
-function saveLiked(liked: Set<number>) {
-  localStorage.setItem(LIKED_KEY, JSON.stringify([...liked]));
-}
-
-type Phase = "visible" | "fading";
-type Mode = "all" | "liked";
-
-export default function App() {
-  const dailyIndex = getDailyIndex();
-
-  const [currentIndex, setCurrentIndex] = useState<number>(dailyIndex);
-  const [phase, setPhase] = useState<Phase>("visible");
-  const [isDaily, setIsDaily] = useState<boolean>(true);
-  const [copied, setCopied] = useState(false);
-  const [liked, setLiked] = useState<Set<number>>(loadLiked);
-  const [likeFlash, setLikeFlash] = useState(false);
-  const [seenCount, setSeenCount] = useState<number>(1);
-  const [mode, setMode] = useState<Mode>("all");
-  const [likedQueue, setLikedQueue] = useState<number[]>([]);
-  const [likedPos, setLikedPos] = useState<number>(0);
-
-  const queueRef = useRef<number[]>(buildQueue(dailyIndex));
-  const queuePosRef = useRef<number>(0);
-  const seenRef = useRef<Set<number>>(new Set([dailyIndex]));
-
-  const isLiked = liked.has(currentIndex);
-  const likedCount = liked.size;
-
-  const toggleLike = useCallback(() => {
-    setLiked((prev) => {
-      const next = new Set(prev);
-      if (next.has(currentIndex)) {
-        next.delete(currentIndex);
-      } else {
-        next.add(currentIndex);
+  useEffect(() => {
+    const unsubscribe = addListener(({ user }) => {
+      const userId = user?.id ?? null;
+      if (
+        prevUserIdRef.current !== undefined &&
+        prevUserIdRef.current !== userId
+      ) {
+        qc.clear();
       }
-      saveLiked(next);
-      return next;
+      prevUserIdRef.current = userId;
     });
-    setLikeFlash(true);
-    setTimeout(() => setLikeFlash(false), 400);
-  }, [currentIndex]);
+    return unsubscribe;
+  }, [addListener, qc]);
 
-  const goToIndex = useCallback((idx: number) => {
-    setPhase("fading");
-    setTimeout(() => {
-      setCurrentIndex(idx);
-      setIsDaily(false);
-      setPhase("visible");
-    }, 500);
-  }, []);
+  return null;
+}
 
-  const nextAll = useCallback(() => {
-    setPhase("fading");
-    setTimeout(() => {
-      setIsDaily(false);
-      if (queuePosRef.current >= queueRef.current.length) {
-        queueRef.current = buildQueue(currentIndex);
-        queuePosRef.current = 0;
-      }
-      const nextIdx = queueRef.current[queuePosRef.current];
-      queuePosRef.current += 1;
-      seenRef.current.add(nextIdx);
-      setCurrentIndex(nextIdx);
-      setSeenCount(seenRef.current.size);
-      setPhase("visible");
-    }, 500);
-  }, [currentIndex]);
-
-  const nextLiked = useCallback(() => {
-    const likedArr = [...liked];
-    if (likedArr.length === 0) return;
-    const nextPos = (likedPos + 1) % likedArr.length;
-    setLikedPos(nextPos);
-    goToIndex(likedArr[nextPos]);
-  }, [liked, likedPos, goToIndex]);
-
-  const switchMode = useCallback(
-    (newMode: Mode) => {
-      if (newMode === mode) return;
-      if (newMode === "liked") {
-        const likedArr = [...liked];
-        if (likedArr.length === 0) return;
-        setLikedPos(0);
-        setLikedQueue(likedArr);
-        setMode("liked");
-        goToIndex(likedArr[0]);
-      } else {
-        setMode("all");
-        goToIndex(dailyIndex);
-        setIsDaily(false);
-      }
-    },
-    [mode, liked, dailyIndex, goToIndex]
-  );
-
-  const handleReceive = mode === "liked" ? nextLiked : nextAll;
-
-  const copyQuote = useCallback(() => {
-    const q = QUOTES[currentIndex];
-    const text = `"${q.text}" — ${q.author}`;
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  }, [currentIndex]);
-
-  const quote = QUOTES[currentIndex];
+function ClerkProviderWithRoutes() {
+  const [, setLocation] = useLocation();
 
   return (
-    <div className="codex-wrapper">
-      <div className="codex-inner">
-        <h1 className="codex-title">The Oracle's Codex</h1>
-        <p className="codex-subtitle">Open it. Receive what you need.</p>
+    <ClerkProvider
+      publishableKey={clerkPubKey}
+      proxyUrl={clerkProxyUrl}
+      appearance={clerkAppearance}
+      signInUrl={`${basePath}/sign-in`}
+      signUpUrl={`${basePath}/sign-up`}
+      localization={{
+        signIn: {
+          start: {
+            title: "The Oracle Awaits",
+            subtitle: "Enter to receive wisdom beyond measure",
+          },
+        },
+        signUp: {
+          start: {
+            title: "Open the Codex",
+            subtitle: "Inscribe your name in the ancient record",
+          },
+        },
+      }}
+      routerPush={(to) => setLocation(stripBase(to))}
+      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+    >
+      <QueryClientProvider client={queryClient}>
+        <ClerkQueryClientCacheInvalidator />
+        <Switch>
+          <Route path="/" component={Oracle} />
+          <Route path="/sign-in/*?" component={SignInPage} />
+          <Route path="/sign-up/*?" component={SignUpPage} />
+        </Switch>
+      </QueryClientProvider>
+    </ClerkProvider>
+  );
+}
 
-        {/* Mode toggle */}
-        <div className="mode-toggle">
-          <button
-            className={`mode-btn${mode === "all" ? " active" : ""}`}
-            onClick={() => switchMode("all")}
-          >
-            All Decrees
-          </button>
-          <span className="mode-divider">·</span>
-          <button
-            className={`mode-btn${mode === "liked" ? " active" : ""}${likedCount === 0 ? " disabled" : ""}`}
-            onClick={() => switchMode("liked")}
-            disabled={likedCount === 0}
-            title={likedCount === 0 ? "No decrees have been revered yet" : undefined}
-          >
-            Revered
-            {likedCount > 0 && (
-              <span className="liked-count">{likedCount}</span>
-            )}
-          </button>
-        </div>
-
-        {isDaily && mode === "all" && (
-          <div className="daily-badge">✦ &nbsp; Today's Decree &nbsp; ✦</div>
-        )}
-
-        <div className="ornament">
-          <div className="ornament-line" />
-          <span className="ornament-glyph">❧</span>
-          <div className="ornament-line" />
-        </div>
-
-        <div className="quote-container">
-          {/* Action buttons */}
-          <div className="quote-actions">
-            <button
-              className={`like-btn${isLiked ? " liked" : ""}${likeFlash ? " flash" : ""}`}
-              onClick={toggleLike}
-              aria-label={isLiked ? "Remove from revered" : "Revere this decree"}
-              title={isLiked ? "Remove from revered" : "Revere this decree"}
-            >
-              <svg viewBox="0 0 24 24" fill={isLiked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-              </svg>
-            </button>
-
-            <button
-              className="copy-btn"
-              onClick={copyQuote}
-              title="Copy to clipboard"
-              aria-label="Copy quote"
-            >
-              <div className={`copy-toast${copied ? " show" : ""}`}>
-                Inscribed.
-              </div>
-              {copied ? (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                </svg>
-              )}
-            </button>
-          </div>
-
-          <p className={`quote-text ${phase}`}>
-            &ldquo;{quote.text}&rdquo;
-          </p>
-          <p className={`quote-attribution ${phase}`}>
-            — {quote.author}
-          </p>
-        </div>
-
-        <div className="ornament">
-          <div className="ornament-line" />
-          <span className="ornament-glyph">❧</span>
-          <div className="ornament-line" />
-        </div>
-
-        {mode === "all" ? (
-          <p className="quote-counter">
-            {seenCount} of {QUOTES.length} decrees consulted
-          </p>
-        ) : (
-          <p className="quote-counter">
-            Browsing {likedCount} revered decree{likedCount !== 1 ? "s" : ""}
-          </p>
-        )}
-
-        <button
-          className="receive-btn"
-          onClick={handleReceive}
-          disabled={phase === "fading" || (mode === "liked" && likedCount === 0)}
-        >
-          {mode === "liked" ? "Next Revered" : "Receive Wisdom"}
-        </button>
-
-        <p className="codex-footer">
-          The Oracle's Codex &nbsp;·&nbsp; Speak not of what you find here
-        </p>
-      </div>
-    </div>
+export default function App() {
+  return (
+    <WouterRouter base={basePath}>
+      <ClerkProviderWithRoutes />
+    </WouterRouter>
   );
 }
