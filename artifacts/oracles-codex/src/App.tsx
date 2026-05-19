@@ -1,42 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { QUOTES } from "./quotes";
 import "./index.css";
 
-const QUOTES = [
-  { text: "The obstacle is the path.", author: "Zen Proverb" },
-  { text: "What you resist, persists. What you accept, transforms.", author: "Carl Jung" },
-  { text: "Do not go where the path may lead. Go instead where there is no path and leave a trail.", author: "Ralph Waldo Emerson" },
-  { text: "The cave you fear to enter holds the treasure you seek.", author: "Joseph Campbell" },
-  { text: "It is not the mountain we conquer, but ourselves.", author: "Edmund Hillary" },
-  { text: "He who has a why to live can bear almost any how.", author: "Friedrich Nietzsche" },
-  { text: "You must be the change you wish to see in the world.", author: "Mahatma Gandhi" },
-  { text: "The wound is the place where the Light enters you.", author: "Rumi" },
-  { text: "Out of suffering have emerged the strongest souls; the most massive characters are seared with scars.", author: "Kahlil Gibran" },
-  { text: "The only way out is through.", author: "Robert Frost" },
-  { text: "Courage is not the absence of fear, but the triumph over it.", author: "Nelson Mandela" },
-  { text: "What lies behind us and what lies before us are tiny matters compared to what lies within us.", author: "Ralph Waldo Emerson" },
-  { text: "You are braver than you believe, stronger than you seem, and smarter than you think.", author: "A.A. Milne" },
-  { text: "Stars cannot shine without darkness.", author: "Ancient Proverb" },
-  { text: "The darker the night, the brighter the stars.", author: "Fyodor Dostoevsky" },
-  { text: "Even the darkest night will end and the sun will rise.", author: "Victor Hugo" },
-  { text: "Fall seven times, stand up eight.", author: "Japanese Proverb" },
-  { text: "In the middle of every difficulty lies opportunity.", author: "Albert Einstein" },
-  { text: "Be who you are and say what you feel, because those who mind don't matter, and those who matter don't mind.", author: "Bernard M. Baruch" },
-  { text: "The most courageous act is still to think for yourself. Aloud.", author: "Coco Chanel" },
-  { text: "Do not be afraid of your own strength.", author: "Ancient Maxim" },
-  { text: "A river cuts through rock not because of its power, but because of its persistence.", author: "James N. Watkins" },
-  { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
-  { text: "Well-behaved women seldom make history.", author: "Laurel Thatcher Ulrich" },
-  { text: "Fortune favors the bold.", author: "Virgil" },
-  { text: "What we fear doing most is usually what we most need to do.", author: "Tim Ferriss" },
-  { text: "Pain is inevitable. Suffering is optional.", author: "Haruki Murakami" },
-  { text: "You were born with wings. Why prefer to crawl through life?", author: "Rumi" },
-  { text: "Silence is the sleep that nourishes wisdom.", author: "Francis Bacon" },
-  { text: "To live is the rarest thing in the world. Most people exist, that is all.", author: "Oscar Wilde" },
-  { text: "One must still have chaos in oneself to be able to give birth to a dancing star.", author: "Friedrich Nietzsche" },
-  { text: "The quieter you become, the more you are able to hear.", author: "Ram Dass" },
-  { text: "Where there is no struggle, there is no strength.", author: "Oprah Winfrey" },
-  { text: "Knowing yourself is the beginning of all wisdom.", author: "Aristotle" },
-];
+const LIKED_KEY = "oracles_codex_liked";
 
 function getDailyIndex(): number {
   const now = new Date();
@@ -46,8 +12,10 @@ function getDailyIndex(): number {
   return dayOfYear % QUOTES.length;
 }
 
-function shuffleExcluding(length: number, exclude: number): number[] {
-  const indices = Array.from({ length }, (_, i) => i).filter((i) => i !== exclude);
+function buildQueue(exclude: number): number[] {
+  const indices = Array.from({ length: QUOTES.length }, (_, i) => i).filter(
+    (i) => i !== exclude
+  );
   for (let i = indices.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [indices[i], indices[j]] = [indices[j], indices[i]];
@@ -55,7 +23,22 @@ function shuffleExcluding(length: number, exclude: number): number[] {
   return indices;
 }
 
+function loadLiked(): Set<number> {
+  try {
+    const raw = localStorage.getItem(LIKED_KEY);
+    if (!raw) return new Set();
+    return new Set(JSON.parse(raw) as number[]);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveLiked(liked: Set<number>) {
+  localStorage.setItem(LIKED_KEY, JSON.stringify([...liked]));
+}
+
 type Phase = "visible" | "fading";
+type Mode = "all" | "liked";
 
 export default function App() {
   const dailyIndex = getDailyIndex();
@@ -64,22 +47,52 @@ export default function App() {
   const [phase, setPhase] = useState<Phase>("visible");
   const [isDaily, setIsDaily] = useState<boolean>(true);
   const [copied, setCopied] = useState(false);
+  const [liked, setLiked] = useState<Set<number>>(loadLiked);
+  const [likeFlash, setLikeFlash] = useState(false);
   const [seenCount, setSeenCount] = useState<number>(1);
+  const [mode, setMode] = useState<Mode>("all");
+  const [likedQueue, setLikedQueue] = useState<number[]>([]);
+  const [likedPos, setLikedPos] = useState<number>(0);
 
-  const queueRef = useRef<number[]>(shuffleExcluding(QUOTES.length, dailyIndex));
+  const queueRef = useRef<number[]>(buildQueue(dailyIndex));
   const queuePosRef = useRef<number>(0);
   const seenRef = useRef<Set<number>>(new Set([dailyIndex]));
 
-  const nextQuote = useCallback(() => {
+  const isLiked = liked.has(currentIndex);
+  const likedCount = liked.size;
+
+  const toggleLike = useCallback(() => {
+    setLiked((prev) => {
+      const next = new Set(prev);
+      if (next.has(currentIndex)) {
+        next.delete(currentIndex);
+      } else {
+        next.add(currentIndex);
+      }
+      saveLiked(next);
+      return next;
+    });
+    setLikeFlash(true);
+    setTimeout(() => setLikeFlash(false), 400);
+  }, [currentIndex]);
+
+  const goToIndex = useCallback((idx: number) => {
+    setPhase("fading");
+    setTimeout(() => {
+      setCurrentIndex(idx);
+      setIsDaily(false);
+      setPhase("visible");
+    }, 500);
+  }, []);
+
+  const nextAll = useCallback(() => {
     setPhase("fading");
     setTimeout(() => {
       setIsDaily(false);
-
       if (queuePosRef.current >= queueRef.current.length) {
-        queueRef.current = shuffleExcluding(QUOTES.length, currentIndex);
+        queueRef.current = buildQueue(currentIndex);
         queuePosRef.current = 0;
       }
-
       const nextIdx = queueRef.current[queuePosRef.current];
       queuePosRef.current += 1;
       seenRef.current.add(nextIdx);
@@ -88,6 +101,35 @@ export default function App() {
       setPhase("visible");
     }, 500);
   }, [currentIndex]);
+
+  const nextLiked = useCallback(() => {
+    const likedArr = [...liked];
+    if (likedArr.length === 0) return;
+    const nextPos = (likedPos + 1) % likedArr.length;
+    setLikedPos(nextPos);
+    goToIndex(likedArr[nextPos]);
+  }, [liked, likedPos, goToIndex]);
+
+  const switchMode = useCallback(
+    (newMode: Mode) => {
+      if (newMode === mode) return;
+      if (newMode === "liked") {
+        const likedArr = [...liked];
+        if (likedArr.length === 0) return;
+        setLikedPos(0);
+        setLikedQueue(likedArr);
+        setMode("liked");
+        goToIndex(likedArr[0]);
+      } else {
+        setMode("all");
+        goToIndex(dailyIndex);
+        setIsDaily(false);
+      }
+    },
+    [mode, liked, dailyIndex, goToIndex]
+  );
+
+  const handleReceive = mode === "liked" ? nextLiked : nextAll;
 
   const copyQuote = useCallback(() => {
     const q = QUOTES[currentIndex];
@@ -103,11 +145,32 @@ export default function App() {
   return (
     <div className="codex-wrapper">
       <div className="codex-inner">
-
         <h1 className="codex-title">The Oracle's Codex</h1>
         <p className="codex-subtitle">Open it. Receive what you need.</p>
 
-        {isDaily && (
+        {/* Mode toggle */}
+        <div className="mode-toggle">
+          <button
+            className={`mode-btn${mode === "all" ? " active" : ""}`}
+            onClick={() => switchMode("all")}
+          >
+            All Decrees
+          </button>
+          <span className="mode-divider">·</span>
+          <button
+            className={`mode-btn${mode === "liked" ? " active" : ""}${likedCount === 0 ? " disabled" : ""}`}
+            onClick={() => switchMode("liked")}
+            disabled={likedCount === 0}
+            title={likedCount === 0 ? "No decrees have been revered yet" : undefined}
+          >
+            Revered
+            {likedCount > 0 && (
+              <span className="liked-count">{likedCount}</span>
+            )}
+          </button>
+        </div>
+
+        {isDaily && mode === "all" && (
           <div className="daily-badge">✦ &nbsp; Today's Decree &nbsp; ✦</div>
         )}
 
@@ -118,26 +181,40 @@ export default function App() {
         </div>
 
         <div className="quote-container">
-          <button
-            className="copy-btn"
-            onClick={copyQuote}
-            title="Copy to clipboard"
-            aria-label="Copy quote"
-          >
-            <div className={`copy-toast${copied ? " show" : ""}`}>
-              Inscribed.
-            </div>
-            {copied ? (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12" />
+          {/* Action buttons */}
+          <div className="quote-actions">
+            <button
+              className={`like-btn${isLiked ? " liked" : ""}${likeFlash ? " flash" : ""}`}
+              onClick={toggleLike}
+              aria-label={isLiked ? "Remove from revered" : "Revere this decree"}
+              title={isLiked ? "Remove from revered" : "Revere this decree"}
+            >
+              <svg viewBox="0 0 24 24" fill={isLiked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
               </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-              </svg>
-            )}
-          </button>
+            </button>
+
+            <button
+              className="copy-btn"
+              onClick={copyQuote}
+              title="Copy to clipboard"
+              aria-label="Copy quote"
+            >
+              <div className={`copy-toast${copied ? " show" : ""}`}>
+                Inscribed.
+              </div>
+              {copied ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+              )}
+            </button>
+          </div>
 
           <p className={`quote-text ${phase}`}>
             &ldquo;{quote.text}&rdquo;
@@ -153,16 +230,22 @@ export default function App() {
           <div className="ornament-line" />
         </div>
 
-        <p className="quote-counter">
-          {seenCount} of {QUOTES.length} decrees consulted
-        </p>
+        {mode === "all" ? (
+          <p className="quote-counter">
+            {seenCount} of {QUOTES.length} decrees consulted
+          </p>
+        ) : (
+          <p className="quote-counter">
+            Browsing {likedCount} revered decree{likedCount !== 1 ? "s" : ""}
+          </p>
+        )}
 
         <button
           className="receive-btn"
-          onClick={nextQuote}
-          disabled={phase === "fading"}
+          onClick={handleReceive}
+          disabled={phase === "fading" || (mode === "liked" && likedCount === 0)}
         >
-          Receive Wisdom
+          {mode === "liked" ? "Next Revered" : "Receive Wisdom"}
         </button>
 
         <p className="codex-footer">

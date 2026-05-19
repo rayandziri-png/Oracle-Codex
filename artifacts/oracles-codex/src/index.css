@@ -201,11 +201,113 @@ body::after {
   opacity: 0.75;
 }
 
-/* ── Copy button ── */
-.copy-btn {
+/* ── Mode toggle ── */
+.mode-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.6rem;
+}
+
+.mode-btn {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 0.55rem;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cream-dim);
+  background: none;
+  border: none;
+  cursor: pointer;
+  opacity: 0.45;
+  transition: opacity 0.25s ease, color 0.25s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0;
+}
+
+.mode-btn:hover:not(.disabled) {
+  opacity: 0.8;
+  color: var(--cream);
+}
+
+.mode-btn.active {
+  opacity: 1;
+  color: var(--gold);
+}
+
+.mode-btn.disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
+.mode-divider {
+  color: var(--cream-dim);
+  opacity: 0.25;
+  font-size: 0.8rem;
+}
+
+.liked-count {
+  font-family: 'IM Fell English', serif;
+  font-style: italic;
+  font-size: 0.65rem;
+  color: var(--gold);
+  background: rgba(201, 168, 76, 0.1);
+  border: 1px solid rgba(201, 168, 76, 0.25);
+  border-radius: 2px;
+  padding: 0 0.3rem;
+  letter-spacing: 0.05em;
+}
+
+/* ── Quote actions (like + copy) ── */
+.quote-actions {
   position: absolute;
   top: 0;
   right: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ── Like button ── */
+.like-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--cream-dim);
+  opacity: 0.3;
+  padding: 0.25rem;
+  transition: opacity 0.25s ease, color 0.25s ease, transform 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.like-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.like-btn:hover {
+  opacity: 0.8;
+  color: #c0596e;
+}
+
+.like-btn.liked {
+  opacity: 1;
+  color: #c0596e;
+}
+
+.like-btn.flash {
+  transform: scale(1.35);
+}
+
+/* ── Copy button ── */
+.copy-btn {
+  position: relative;
+  top: auto;
+  right: auto;
   background: none;
   border: none;
   cursor: pointer;
